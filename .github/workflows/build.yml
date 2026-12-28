@@ -13,22 +13,27 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-      - name: Install NDK
+      - name: Install NDK and CMake
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018" "cmake;3.22.1" >/dev/null
-      - name: Build Stockfish small (embed=no)
+      - name: Build Stockfish small (E=no) + NNUE small
         run: |
           export NDK="$ANDROID_HOME/ndk/27.2.12479018"
           export ANDROID_NDK_ROOT="$NDK"
           export PATH="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
           git clone --depth 1 https://github.com/official-stockfish/Stockfish.git /tmp/sf
           cd /tmp/sf/src
-          make -j"$(nproc)" build ARCH=armv8 COMP=ndk embed=no
+          make -j"$(nproc)" build ARCH=armv8 COMP=ndk E=no
           "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" stockfish
+          ls -lh stockfish
           mkdir -p "$GITHUB_WORKSPACE/app/src/main/jniLibs/arm64-v8a"
+          mkdir -p "$GITHUB_WORKSPACE/app/src/main/assets"
           cp stockfish "$GITHUB_WORKSPACE/app/src/main/jniLibs/arm64-v8a/libstockfish.so"
           chmod 755 "$GITHUB_WORKSPACE/app/src/main/jniLibs/arm64-v8a/libstockfish.so"
-          ls -lh "$GITHUB_WORKSPACE/app/src/main/jniLibs/arm64-v8a/libstockfish.so"
+          curl -L -o "$GITHUB_WORKSPACE/app/src/main/assets/nn.nnue" \
+            https://tests.stockfishchess.org/api/nn/nn-b1a57edbea57.nnue
+          ls -lh "$GITHUB_WORKSPACE/app/src/main/jniLibs/arm64-v8a/libstockfish.so" \
+                 "$GITHUB_WORKSPACE/app/src/main/assets/nn.nnue"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.11.1
