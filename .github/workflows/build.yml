@@ -24,23 +24,25 @@ jobs:
         run: |
           export NDK="$ANDROID_HOME/ndk/27.0.12077973"
           export PATH="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
-          export CC=aarch64-linux-android29-clang
-          export CXX=aarch64-linux-android29-clang++
-          export AR=llvm-ar
-          export RANLIB=llvm-ranlib
+          CC=aarch64-linux-android29-clang
+          CXX=aarch64-linux-android29-clang++
+          OBJCOPY=llvm-objcopy
+          STRIP=llvm-strip
           git clone --depth 1 https://github.com/official-stockfish/Stockfish.git /tmp/sf
           cd /tmp/sf/src
-          make -j"$(nproc)" build ARCH=armv8 COMP=clang
+          make -j"$(nproc)" build ARCH=armv8 COMP=clang CC="$CC" CXX="$CXX" OBJCOPY="$OBJCOPY" STRIP="$STRIP" EXTRALDFLAGS="-static-libstdc++"
+          mkdir -p "$GITHUB_WORKSPACE/app/src/main/assets"
           mkdir -p "$GITHUB_WORKSPACE/app/src/main/jniLibs/arm64-v8a"
+          cp stockfish "$GITHUB_WORKSPACE/app/src/main/assets/stockfish"
           cp stockfish "$GITHUB_WORKSPACE/app/src/main/jniLibs/arm64-v8a/libstockfish.so"
-          chmod 755 "$GITHUB_WORKSPACE/app/src/main/jniLibs/arm64-v8a/libstockfish.so"
-          ls -lh "$GITHUB_WORKSPACE/app/src/main/jniLibs/arm64-v8a/libstockfish.so"
+          chmod 755 "$GITHUB_WORKSPACE/app/src/main/assets/stockfish" "$GITHUB_WORKSPACE/app/src/main/jniLibs/arm64-v8a/libstockfish.so"
+          ls -lh "$GITHUB_WORKSPACE/app/src/main/assets/stockfish"
 
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.11.1
 
-      - name: Build Debug and Release APK
+      - name: Build APK
         run: gradle assembleDebug assembleRelease --stacktrace
 
       - uses: actions/upload-artifact@v4
